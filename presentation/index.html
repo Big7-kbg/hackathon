@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>e-LAB System Architecture — Presentation</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d0f14;
+            --surface: #13161e;
+            --border: rgba(255, 255, 255, 0.07);
+            --accent: #3b6fd4;
+            --accent2: #7aa4f4;
+            --text: #e8eaf0;
+            --muted: rgba(255, 255, 255, 0.45);
+            --green: #4ade80;
+            --orange: #fb923c;
+            --purple: #a78bfa;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            overflow: hidden;
+        }
+
+        /* ── Slide container ────────────────────── */
+        #deck {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 56px 72px 48px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(60px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateX(0);
+        }
+
+        .slide.exit {
+            opacity: 0;
+            transform: translateX(-60px);
+        }
+
+        /* ── Slide parts ────────────────────────── */
+        .slide-tag {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--accent2);
+            margin-bottom: 16px;
+        }
+
+        .slide-title {
+            font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 40%, var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .slide-subtitle {
+            font-size: 1rem;
+            color: var(--muted);
+            margin-bottom: 36px;
+            max-width: 640px;
+        }
+
+        .slide-body {
+            flex: 1;
+            display: flex;
+            gap: 32px;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+
+        /* ── Diagram panel ─────────────────────── */
+        .diagram-panel {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .diagram-panel svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* ── Text panel ────────────────────────── */
+        .text-panel {
+            width: 300px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .info-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            transition: border-color 0.2s;
+        }
+
+        .info-card:hover {
+            border-color: var(--accent);
+        }
+
+        .info-card__label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--accent2);
+            margin-bottom: 6px;
+        }
+
+        .info-card__text {
+            font-size: 0.82rem;
+            line-height: 1.65;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .info-card__text strong {
+            color: var(--text);
+        }
+
+        /* ── Full-width diagram (no text panel) ── */
+        .slide-body.wide .diagram-panel {
+            width: 100%;
+        }
+
+        /* ── Title slide ────────────────────────── */
+        .slide--title {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 0;
+        }
+
+        .slide--title .slide-title {
+            font-size: clamp(2.6rem, 6vw, 4.5rem);
+            margin-bottom: 20px;
+        }
+
+        .slide--title .slide-subtitle {
+            font-size: 1.1rem;
+            max-width: 550px;
+        }
+
+        .logo {
+            font-size: 1rem;
+            font-family: 'Space Mono', monospace;
+            color: var(--accent2);
+            margin-bottom: 32px;
+            letter-spacing: 0.1em;
+        }
+
+        .logo span {
+            opacity: 0.5;
+        }
+
+        /* ── Table slide ────────────────────────── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--accent2);
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: rgba(255, 255, 255, 0.72);
+            line-height: 1.5;
+        }
+
+        td:first-child {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        /* ── Two-col layout ────────────────────── */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* ── Term pill ─────────────────────────── */
+        .pill-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pill {
+            background: rgba(59, 111, 212, 0.15);
+            border: 1px solid rgba(59, 111, 212, 0.3);
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-size: 0.78rem;
+            color: var(--accent2);
+        }
+
+        /* ── Nav bar ────────────────────────────── */
+        #nav {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(13, 15, 20, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 10px 20px;
+            backdrop-filter: blur(16px);
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            padding: 6px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            letter-spacing: 0.05em;
+            transition: all 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--accent);
+            color: var(--accent2);
+        }
+
+        #slide-counter {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--muted);
+            min-width: 60px;
+            text-align: center;
+        }
+
+        /* ── Decorative dots ─────────────────────── */
+        .bg-dots {
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .slide {
+            z-index: 1;
+        }
+
+        /* ── Accents ─────────────────────────────── */
+        .accent {
+            color: var(--accent2);
+        }
+
+        .green {
+            color: var(--green);
+        }
+
+        .orange {
+            color: var(--orange);
+        }
+
+        .purple {
+            color: var(--purple);
+        }
+
+        code {
+            font-family: 'Space Mono', monospace;
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.8em;
+            color: var(--accent2);
+        }
+
+        /* Mermaid theme overrides */
+        .mermaid {
+            width: 100%;
+        }
+
+        .mermaid svg {
+            max-height: 400px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="bg-dots" aria-hidden="true"></div>
+
+    <div id="deck">
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 1 — Title
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide slide--title active" id="slide-1">
+            <div class="logo">e-LAB <span>/ System Architecture</span></div>
+            <h1 class="slide-title">How e-LAB Works</h1>
+            <p class="slide-subtitle">A full breakdown of the 3D Interactive Learning Platform — from the server to your
+                screen.</p>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 2 — The Two Halves
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-2">
+            <div class="slide-tag">Overview</div>
+            <h2 class="slide-title">The Two Halves of the App</h2>
+            <p class="slide-subtitle">Every web application is split into a <strong>Backend</strong> (the kitchen) and a
+                <strong>Frontend</strong> (the dining room).</p>
+            <div class="slide-body">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        graph LR
+                        A["🖥️ BACKEND\nNode.js Server\nRuns on your PC\nPort 5000"] <-->|"HTTP Requests &amp;
+                            Responses\nover the network"| B["🌐 FRONTEND\nHTML + JS\nRuns in the Browser"]
+                    </div>
+                </div>
+                <div class="text-panel">
+                    <div class="info-card">
+                        <div class="info-card__label">Backend</div>
+                        <div class="info-card__text">Lives on your PC. Stores 3D model files &amp; concept data.
+                            <strong>Waits for requests</strong> and serves files when asked.</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">Frontend</div>
+                        <div class="info-card__text">Lives in the browser. Draws the UI, renders 3D, handles clicks.
+                            <strong>Asks the backend</strong> for data whenever it needs something.</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">The Protocol</div>
+                        <div class="info-card__text">They talk using <strong>HTTP</strong> — the same protocol your
+                            browser uses to load any website.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 3 — HTTP Explained
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-3">
+            <div class="slide-tag">Networking</div>
+            <h2 class="slide-title">How HTTP Works</h2>
+            <p class="slide-subtitle">Every piece of data the browser displays was requested from the server using HTTP
+                — a simple ask/answer protocol.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        sequenceDiagram
+                        participant B as 🌐 Browser
+                        participant S as 🖥️ Server (port 5000)
+                        B->>S: GET /api/concepts
+                        Note over B,S: "Give me the list of 3D models"
+                        S-->>B: 200 OK + JSON data
+                        Note over B,S: "Here you go! Status 200 = success ✅"
+                        B->>S: GET /models/dc_motor.glb
+                        Note over B,S: "Give me the DC Motor 3D file"
+                        S-->>B: 200 OK + GLB binary file
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 4 — Folder Structure
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-4">
+            <div class="slide-tag">Project Layout</div>
+            <h2 class="slide-title">Folder Structure</h2>
+            <p class="slide-subtitle">Every file has a specific job. Nothing is random.</p>
+            <div class="slide-body">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        graph TD
+                        ROOT["📁 e:/3d test/"] --> BE["📁 backend/"]
+                        ROOT --> FE["📁 frontend/"]
+                        BE --> SRV["⚙️ server.js\nRuns the server"]
+                        BE --> DATA["📁 data/"]
+                        BE --> MDL["📁 models/"]
+                        DATA --> JSON["📄 concepts.json\nModel info & parts"]
+                        MDL --> G1["🧊 dc_motor.glb"]
+                        MDL --> G2["🧊 jet_engine.glb"]
+                        MDL --> G3["🧊 transistor.glb"]
+                        FE --> HTML["📄 index.html\nPage skeleton"]
+                        FE --> CSS["🎨 styles.css\nVisual design"]
+                        FE --> APP["📜 app.js\nCard builder"]
+                        FE --> VWR["📜 viewer.js\n3D renderer"]
+                    </div>
+                </div>
+                <div class="text-panel">
+                    <div class="info-card">
+                        <div class="info-card__label">GLB Files</div>
+                        <div class="info-card__text">Binary 3D model files. Like a <code>.jpg</code> but for 3D objects
+                            — contains geometry, materials, and hierarchy.</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">JSON</div>
+                        <div class="info-card__text"><strong>JavaScript Object Notation</strong> — a plain text format
+                            for structured data. The server reads this and sends it to the browser.</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">GLB File Sizes</div>
+                        <div class="info-card__text">DC Motor: <span class="green">~911 KB</span><br>Transistor: <span
+                                class="green">~13 KB</span><br>Jet Engine: <span class="orange">~161 MB</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 5 — Backend: server.js
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-5">
+            <div class="slide-tag">Backend</div>
+            <h2 class="slide-title">server.js — The Chef</h2>
+            <p class="slide-subtitle">Built with <strong>Node.js</strong> and <strong>Express</strong>. It registers
+                routes — URLs the browser can call — and responds to each one.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        graph TD
+                        A["npm run dev\nstarts server.js"] --> B["Express listens\non port 5000"]
+                        B --> C{Incoming request?}
+                        C -->|"GET /api/health"| D["✅ Reply: 'Server is alive'"]
+                        C -->|"GET /api/concepts"| E["📄 Read concepts.json → Send as JSON"]
+                        C -->|"GET /models/*.glb"| F["🧊 Stream the .glb file back to browser"]
+                        C -->|"GET /thumbnails/*"| G["🖼️ Serve thumbnail image"]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 6 — Frontend: app.js
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-6">
+            <div class="slide-tag">Frontend</div>
+            <h2 class="slide-title">app.js — The Waiter</h2>
+            <p class="slide-subtitle">Fetches concept data from the backend, builds the homepage cards, and triggers the
+                3D viewer when a card is clicked.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        flowchart TD
+                        A["Page loads → DOMContentLoaded fires"] --> B["fetch /api/concepts\nfrom backend"]
+                        B --> C{Request OK?}
+                        C -->|Yes| D["Loop through each concept\nin the JSON array"]
+                        D --> E["Build a card element\nwith title, description, thumbnail"]
+                        E --> F["Inject cards into\n#cards on the page"]
+                        F --> G["User clicks\na card"]
+                        G --> H["Open overlay panel\nFill title, desc, parts, steps"]
+                        H --> I["Fire 'conceptSelected' event\nwith concept data"]
+                        I --> J["viewer.js hears event\n→ loads the 3D model"]
+                        C -->|No| K["Show error\nin status bar"]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 7 — Event Bus
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-7">
+            <div class="slide-tag">Architecture Pattern</div>
+            <h2 class="slide-title">The Event Bus Pattern</h2>
+            <p class="slide-subtitle">app.js and viewer.js never call each other directly. They communicate through
+                browser events — keeping code modular and independent.</p>
+            <div class="slide-body">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        graph LR
+                        A["app.js"] -->|"fires 'conceptSelected'\nevent on window"| W["🌐 window\n(event bus)"]
+                        W -->|"viewer.js listens\nand receives it"| B["viewer.js"]
+                        B -->|"fires 'conceptClosed'\nwhen overlay closes"| W
+                        W -->|"app.js listens\nand resets UI"| A
+                    </div>
+                </div>
+                <div class="text-panel">
+                    <div class="info-card">
+                        <div class="info-card__label">Why do this?</div>
+                        <div class="info-card__text">If app.js called viewer.js directly, they'd be <strong>tightly
+                                coupled</strong> — change one and you might break the other. Events let them stay
+                            completely independent.</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">Real World Analogy</div>
+                        <div class="info-card__text">Like a PA system in an office. The manager makes an announcement —
+                            they don't care who's listening. Any department that needs to act on it just listens.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 8 — Three.js Scene Setup
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-8">
+            <div class="slide-tag">3D Rendering</div>
+            <h2 class="slide-title">Three.js — The Film Set</h2>
+            <p class="slide-subtitle">Think of Three.js like a real film production. You need a set, a camera, lights,
+                and something to capture it all.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        graph LR
+                        SC["🎬 Scene\nThe 3D world — everything\nexists inside here"]
+                        CA["📷 Camera\nThe viewer's point of view.\nPerspective: things farther away = smaller"]
+                        LT["💡 Lights\nAmbient + Directional.\nWithout lights everything is pitch black"]
+                        ME["🧱 Meshes\nThe 3D model parts.\nGeometry (shape) + Material (colour)"]
+                        RE["🖥️ Renderer\nDraws the scene from the\ncamera's POV onto a canvas element"]
+                        SC --> RE
+                        CA --> RE
+                        LT --> SC
+                        ME --> SC
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 9 — Model Loading
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-9">
+            <div class="slide-tag">3D Rendering</div>
+            <h2 class="slide-title">Loading a 3D Model</h2>
+            <p class="slide-subtitle">When a concept is selected, viewer.js downloads the GLB file, parses it, and
+                prepares every individual part for interaction.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        flowchart TD
+                        A["loadModel called\nwith model path"] --> B["GLTFLoader fetches the .glb\nfrom the backend
+                        server"]
+                        B --> C["Three.js parses the binary\ninto a Scene graph"]
+                        C --> D["Compute bounding box\nfind model's min/max extents in 3D"]
+                        D --> E["Centre model on grid\noffset position so it sits at Y=0"]
+                        E --> F["Traverse every child mesh"]
+                        F --> G["For each mesh:\n① Assign a Part ID (1,2,3...)\n② Save original position\n③ Clone its
+                        material\n④ Save original emissive colour"]
+                        G --> H["Build partsData array\nlook up names from MODEL_PARTS_CONFIG"]
+                        H --> I["Animate camera to frame the model\ncubic ease-in transition"]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 10 — Split Parts
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-10">
+            <div class="slide-tag">Interaction</div>
+            <h2 class="slide-title">The Split Parts (Explode) System</h2>
+            <p class="slide-subtitle">Each part is moved outward from the model's center. A smooth lerp animation glides
+                them into position every frame.</p>
+            <div class="slide-body">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        flowchart TD
+                        A["User clicks\n'Split Parts'"] --> B["Compute model\nbounding box + world center"]
+                        B --> C["Look up per-model config\ndist + yBias"]
+                        C --> D["For each mesh: compute\nthis mesh's world center"]
+                        D --> E["direction =\nmesh center - model center\n(points outward)"]
+                        E --> F["Apply yBias\nso parts don't sink\nbelow the floor"]
+                        F --> G["targetPos =\noriginal pos + dir × dist"]
+                        G --> H["60fps render loop:\nposition.lerp targetPos, 0.08"]
+                        H --> I["Parts smoothly\nfly apart ✨"]
+                    </div>
+                </div>
+                <div class="text-panel">
+                    <div class="info-card">
+                        <div class="info-card__label">What is lerp?</div>
+                        <div class="info-card__text"><strong>Linear Interpolation</strong> — moves 8% of remaining
+                            distance each frame. Fast at first, slows as it approaches target. Creates smooth easing.
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">Per-Model Settings</div>
+                        <div class="info-card__text">DC Motor: <code>dist: 50</code><br>Transistor:
+                            <code>dist: 3.5</code><br>Jet Engine: <code>dist: 7.0</code><br><br>yBias lifts parts above
+                            the floor plane.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 11 — Raycaster Click Detection
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-11">
+            <div class="slide-tag">Interaction</div>
+            <h2 class="slide-title">Clicking a Part — The Raycaster</h2>
+            <p class="slide-subtitle">In 3D, a mouse click is not just an X/Y coordinate. An invisible ray is fired
+                through the scene to detect what was hit.</p>
+            <div class="slide-body">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        flowchart TD
+                        A["User clicks on canvas"] --> B["Convert pixel X,Y\nto -1…+1 normalised coords"]
+                        B --> C["Fire invisible ray\nfrom camera through mouse point"]
+                        C --> D["Check which meshes\nthe ray intersects"]
+                        D --> E{Hit anything?}
+                        E -->|No| F["Nothing happens"]
+                        E -->|Yes| G["Get frontmost mesh hit"]
+                        G --> H["Read mesh partId"]
+                        H --> I["Look up in MODEL_PARTS_CONFIG\nfor name + description"]
+                        I --> J["Remove glow from\nprevious selection"]
+                        J --> K["Apply blue emissive glow\nto clicked part"]
+                        K --> L["Update right panel\nwith name + description"]
+                    </div>
+                </div>
+                <div class="text-panel">
+                    <div class="info-card">
+                        <div class="info-card__label">Why a ray?</div>
+                        <div class="info-card__text">You can't check a 2D pixel coordinate against 3D objects. The ray
+                            extends from the camera in 3D space and intersects geometry — like pointing a laser.</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card__label">Emissive Glow</div>
+                        <div class="info-card__text">Setting <code>emissive = #3b6fd4</code> makes the mesh glow blue
+                            regardless of scene lighting. The previous part's original colour is restored from a saved
+                            copy.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 12 — Per-Model Config System
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-12">
+            <div class="slide-tag">Data Architecture</div>
+            <h2 class="slide-title">Per-Model Configuration System</h2>
+            <p class="slide-subtitle">Two lookup tables in viewer.js ensure every model has its own independent
+                explosion settings and part labels.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        graph TD
+                        CP["currentModelPath\ne.g. '/models/dc_motor.glb'"]
+                        CP --> EC["MODEL_EXPLODE_CONFIG\nlookup by path"]
+                        CP --> PC["MODEL_PARTS_CONFIG\nlookup by path"]
+                        EC --> E1["DC Motor → dist:50, yBias:0.4"]
+                        EC --> E2["Transistor → dist:3.5, yBias:2.5"]
+                        EC --> E3["Jet Engine → dist:7.0, yBias:2.5"]
+                        PC --> P1["DC Motor → 1:Cover Lid, 5:End Housing,\n6:Rotor, 7:Magnets, 8:Screw..."]
+                        PC --> P2["Transistor → 1:Epoxy Package,\n2:Semiconductor Body"]
+                        PC --> P3["Jet Engine → 1:Rear Mount,\n2:Fan Bleed, 7:Fuel Port, 10:Fan..."]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 13 — Full End to End Flow
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-13">
+            <div class="slide-tag">Full System</div>
+            <h2 class="slide-title">End-to-End: Complete User Journey</h2>
+            <p class="slide-subtitle">From opening the browser to clicking a highlighted part — every system working
+                together.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel">
+                    <div class="mermaid">
+                        sequenceDiagram
+                        participant U as 👤 User
+                        participant A as app.js
+                        participant V as viewer.js
+                        participant S as server.js
+                        U->>A: Opens website
+                        A->>S: GET /api/concepts
+                        S-->>A: DC Motor, Jet Engine, Transistor
+                        A->>U: Concept cards visible on screen
+                        U->>A: Clicks "DC Motor"
+                        A->>V: Fire 'conceptSelected' event
+                        V->>S: GET /models/dc_motor.glb
+                        S-->>V: GLB binary file
+                        V->>V: Parse → assign IDs → cache positions
+                        V->>U: Model renders in 3D viewer
+                        U->>V: Click "Split Parts"
+                        V->>V: Compute directions → set targets
+                        V->>U: Parts smoothly fly apart
+                        U->>V: Click a part (mesh #6)
+                        V->>V: Raycaster hit → lookup name
+                        V->>U: Right panel → "Rotor" + description
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 14 — Summary Table
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-14">
+            <div class="slide-tag">Summary</div>
+            <h2 class="slide-title">Layer Summary</h2>
+            <p class="slide-subtitle">Every file in the project, its technology, and its responsibility at a glance.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel" style="align-items: flex-start; padding: 32px 40px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Layer</th>
+                                <th>File</th>
+                                <th>Technology</th>
+                                <th>Role</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Server</td>
+                                <td><code>server.js</code></td>
+                                <td>Node.js + Express</td>
+                                <td>Serves data &amp; 3D model files over HTTP</td>
+                            </tr>
+                            <tr>
+                                <td>Data</td>
+                                <td><code>concepts.json</code></td>
+                                <td>JSON</td>
+                                <td>Stores model metadata, parts list, guided steps</td>
+                            </tr>
+                            <tr>
+                                <td>3D Assets</td>
+                                <td><code>*.glb</code></td>
+                                <td>GLTF Binary</td>
+                                <td>The actual 3D model files for each concept</td>
+                            </tr>
+                            <tr>
+                                <td>Structure</td>
+                                <td><code>index.html</code></td>
+                                <td>HTML5</td>
+                                <td>Page skeleton — empty shells filled by JS</td>
+                            </tr>
+                            <tr>
+                                <td>Style</td>
+                                <td><code>styles.css</code></td>
+                                <td>CSS3</td>
+                                <td>Visual design, dark theme, animations, layout</td>
+                            </tr>
+                            <tr>
+                                <td>Logic</td>
+                                <td><code>app.js</code></td>
+                                <td>Vanilla JS</td>
+                                <td>Fetches data, builds cards, fires events</td>
+                            </tr>
+                            <tr>
+                                <td>3D Engine</td>
+                                <td><code>viewer.js</code></td>
+                                <td>Three.js + WebGL</td>
+                                <td>Renders, explodes, highlights, handles clicks</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+       SLIDE 15 — Key Terms
+  ══════════════════════════════════════════════════════ -->
+        <div class="slide" id="slide-15">
+            <div class="slide-tag">Reference</div>
+            <h2 class="slide-title">Key Terms Glossary</h2>
+            <p class="slide-subtitle">Every technical term used in this project — defined simply.</p>
+            <div class="slide-body wide">
+                <div class="diagram-panel" style="align-items: flex-start; padding: 28px 36px;">
+                    <div class="two-col">
+                        <div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">HTTP</div>
+                                <div class="info-card__text">The language browsers and servers use to communicate. Ask →
+                                    Answer.</div>
+                            </div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">API</div>
+                                <div class="info-card__text">Defined URLs the browser can call to get data from the
+                                    server.</div>
+                            </div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">JSON</div>
+                                <div class="info-card__text">Plain text format for structured data. Like a digital
+                                    spreadsheet.</div>
+                            </div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">GLB File</div>
+                                <div class="info-card__text">A binary 3D model file — like a .jpg but for 3D objects.
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">Three.js</div>
+                                <div class="info-card__text">A JavaScript library that renders 3D graphics in a browser
+                                    using WebGL.</div>
+                            </div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">Raycaster</div>
+                                <div class="info-card__text">An invisible laser fired through 3D space from the camera
+                                    to detect what the mouse is over.</div>
+                            </div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">Lerp</div>
+                                <div class="info-card__text">Linear Interpolation — moves a % of the remaining gap each
+                                    frame, creating smooth animation.</div>
+                            </div>
+                            <div class="info-card" style="margin-bottom:12px">
+                                <div class="info-card__label">Emissive Colour</div>
+                                <div class="info-card__text">A glow applied directly to a 3D surface, unaffected by
+                                    scene lighting — used to highlight parts.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /deck -->
+
+    <!-- ── Navigation ───────────────────────────────── -->
+    <div id="nav">
+        <button class="nav-btn" id="btn-prev">← Prev</button>
+        <span id="slide-counter">1 / 15</span>
+        <button class="nav-btn" id="btn-next">Next →</button>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                background: '#13161e',
+                mainBkg: '#13161e',
+                nodeBorder: '#3b6fd4',
+                clusterBkg: '#1a1d26',
+                titleColor: '#e8eaf0',
+                edgeLabelBackground: '#13161e',
+                lineColor: '#3b6fd4',
+                primaryColor: '#1e2330',
+                primaryTextColor: '#e8eaf0',
+                primaryBorderColor: '#3b6fd4',
+                secondaryColor: '#1a2040',
+                tertiaryColor: '#13161e',
+                fontFamily: 'Space Mono, monospace',
+                fontSize: '13px',
+            },
+            flowchart: { curve: 'basis', htmlLabels: true },
+            sequence: { mirrorActors: false },
+        });
+
+        const TOTAL = 15;
+        let current = 1;
+
+        function goTo(next) {
+            if (next < 1 || next > TOTAL) return;
+            const curEl = document.getElementById(`slide-${current}`);
+            const nextEl = document.getElementById(`slide-${next}`);
+            curEl.classList.remove('active');
+            curEl.classList.add('exit');
+            setTimeout(() => curEl.classList.remove('exit'), 500);
+            nextEl.classList.add('active');
+            current = next;
+            document.getElementById('slide-counter').textContent = `${current} / ${TOTAL}`;
+        }
+
+        document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+        document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') goTo(current + 1);
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goTo(current - 1);
+        });
+    </script>
+</body>
+
+</html>

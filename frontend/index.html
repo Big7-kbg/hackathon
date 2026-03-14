@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-LAB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <!-- Background dot grid -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <!-- bg-glow divs kept for markup compat, hidden via CSS -->
+  <div class="bg-glow bg-glow--1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--2" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--3" aria-hidden="true"></div>
+
+  <!-- ── NAV ──────────────────────────────────────────────── -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="#" class="nav__logo">
+        <span class="nav__logo-text">e-LAB<span class="nav__logo-dot">.</span></span>
+      </a>
+
+    </div>
+  </nav>
+
+  <!--  HERO SECTION  -->
+  <header class="hero">
+    <div class="hero__content">
+      <p class="hero__eyebrow">
+        <span class="eyebrow-line"></span>
+        Interactive 3D Learning Lab
+        <span class="eyebrow-line"></span>
+      </p>
+      <h1 class="hero__title">
+        Understand<br /><em>anything</em><br />in 3D
+      </h1>
+      <p class="hero__sub">
+        Pick a concept below. Explore its anatomy, interact with every part,
+        and follow guided steps that make complex engineering click.
+      </p>
+      <div class="hero__cta">
+        <button class="btn btn--primary"
+          onclick="document.getElementById('concepts').scrollIntoView({behavior:'smooth'})">
+          Start Exploring
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3v14M3 10l7 7 7-7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="hero__stats" aria-label="Quick stats">
+      <div class="stat-chip">
+        <!-- Updated by app.js once API responds -->
+        <span class="stat-chip__num" id="stat-concepts">—</span>
+        <span class="stat-chip__label">Concepts</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-chip__num">3D</span>
+        <span class="stat-chip__label">Interactive</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-chip__num">∞</span>
+        <span class="stat-chip__label">Curiosity</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── CONCEPTS GRID ────────────────────────────────────── -->
+  <main class="concepts-section" id="concepts">
+    <div class="section-label">
+      <span class="section-label__text">/ Concepts</span>
+      <!-- Populated by app.js -->
+      <span class="section-label__count" id="concepts-count"></span>
+    </div>
+
+    <!-- Skeleton cards shown while API loads; replaced by app.js -->
+    <div class="cards" id="cards" role="list">
+      <div class="card card--skeleton" role="listitem" aria-hidden="true"></div>
+      <div class="card card--skeleton" role="listitem" aria-hidden="true"></div>
+      <div class="card card--skeleton" role="listitem" aria-hidden="true"></div>
+    </div>
+
+    <!-- API / connection status line -->
+    <p class="status-msg" id="status-msg" role="status" aria-live="polite"></p>
+  </main>
+
+  <!-- ── FOOTER ───────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <span class="site-footer__brand">e-LAB</span>
+    </div>
+  </footer>
+
+  <!-- ── MODAL OVERLAY ────────────────────────────────────── -->
+  <!--
+    
+  -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+    <!-- Clicking the backdrop closes the overlay -->
+    <div class="overlay__backdrop" id="overlay-backdrop"></div>
+
+    <div class="overlay__panel">
+
+      <!--
+        ── 3D VIEWER SLOT (left / top) ─────────────────────
+        Roommate: append your Three.js <canvas> here:
+          document.getElementById('viewer-slot').appendChild(renderer.domElement)
+        The placeholder is hidden automatically once a canvas is detected.
+      -->
+      <div class="viewer-slot" id="viewer-slot" aria-label="3D model viewer">
+        <div class="viewer-slot__inner" id="viewer-placeholder">
+          <div class="viewer-slot__icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 8L56 22V42L32 56L8 42V22L32 8Z" stroke="currentColor" stroke-width="1.5"
+                stroke-linejoin="round" />
+              <path d="M32 8V56M8 22L56 22M8 42L56 42" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"
+                opacity=".4" />
+              <circle cx="32" cy="32" r="6" fill="currentColor" opacity=".12" stroke="currentColor"
+                stroke-width="1.5" />
+            </svg>
+          </div>
+          <p class="viewer-slot__label">3D Viewer</p>
+          <p class="viewer-slot__hint">Three.js model loads here</p>
+        </div>
+      </div>
+
+      <!--
+INFO SIDEBAR (right / bottom)-->
+      <aside class="overlay__sidebar">
+        <div class="overlay__sidebar-inner">
+
+          <!-- Tag + close -->
+          <div class="overlay__header">
+            <span class="overlay__tag" id="overlay-tag">Concept</span>
+            <button class="overlay__close" id="overlay-close" aria-label="Close concept viewer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Title + description — filled by app.js -->
+          <h2 class="overlay__title" id="overlay-title">Loading…</h2>
+          <p class="overlay__desc" id="overlay-desc"></p>
+
+          <!-- Parts list — hidden until API returns parts[] -->
+          <div class="parts-section" id="parts-section" hidden>
+            <h3 class="parts-section__heading">Parts</h3>
+            <ul class="parts-list" id="parts-list"></ul>
+          </div>
+
+          <!-- Guided steps — hidden until API returns guidedSteps[] -->
+          <div class="steps-section" id="steps-section" hidden>
+            <h3 class="steps-section__heading">Guided Steps</h3>
+            <ol class="steps-list" id="steps-list"></ol>
+          </div>
+
+          <!-- Footer: back button + model path -->
+          <div class="overlay__footer">
+            <button class="btn btn--ghost btn--sm" onclick="EduViz.closeOverlay()">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                aria-hidden="true">
+                <path d="M15 10H5M10 15l-5-5 5-5" />
+              </svg>
+              Back
+            </button>
+            <span class="overlay__model-path" id="overlay-model-path"></span>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- Three.js + Loaders (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <!-- Frontend Logic -->
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+  <script src="viewer.js"></script>
+</body>
+
+</html>
